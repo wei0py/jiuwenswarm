@@ -218,6 +218,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="API 协议提供方；需同时指定 --api-base；新模型默认 OpenAI，已配置模型沿用其提供方。",
     )
     parser.add_argument(
+        "--kv-precision-policy", choices=("placeholder",),
+        help="为 Feilian Chat Completions 添加任务级 KV 精度提示；需显式选择 OpenAI API。",
+    )
+    parser.add_argument(
         "--query-json",
         metavar="FILE|-",
         help="执行一次只读 Runtime 查询，输出 query_result 后关闭 Runtime 并退出。",

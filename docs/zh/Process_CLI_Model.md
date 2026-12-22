@@ -105,6 +105,15 @@ echo %ERRORLEVEL%
 服务认证或模型运行失败为 `1`；超时沿用 `124`。不要仅凭退出码判断模型内容正确，
 还需核对任务的实际答案或文件工具结果。
 
+### Feilian KV 精度提示
+
+MixPrecision wheel 的单次非交互任务可在显式的 OpenAI 连接上加
+`--kv-precision-policy placeholder`。在第一次模型调用前，
+`jiuwenswarm/channels/process_cli/kv_precision.py` 按任务文本长度生成难度标签，
+并统一请求 BF16。工具续轮沿用本次调用的 `task_id` 和 Feilian `session_id`。
+Agent Core 通过 `extra_body` 将 `agent_hint` 发送到 `/v1/chat/completions`。
+Feilian 服务端配置决定实际执行的精度。
+
 ## 3. 配置优先级与作用范围
 
 1. 未提供新参数：完全沿用已有模型配置、会话选择和默认行为。

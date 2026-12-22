@@ -41,6 +41,12 @@ def validate_model_options(args: argparse.Namespace) -> str | None:
     """
     model = args.model
     connection = (args.api_base, args.api_key_env, args.model_provider)
+    if getattr(args, "kv_precision_policy", None) and (
+        args.api_base is None or args.model_provider != "OpenAI"
+    ):
+        raise ModelOptionsError(
+            "--kv-precision-policy 需要 --api-base 和 --model-provider OpenAI。"
+        )
     if model is None and not any(value is not None for value in connection):
         return None
     if args.prompt is None or getattr(args, "_interactive_worker", False):
@@ -152,6 +158,16 @@ def prepare_model_options(
     client["model_name"] = model_name
     client["api_key"] = api_key
     entry["model_client_config"] = client
+    if getattr(args, "kv_precision_policy", None):
+        from jiuwenswarm.channels.process_cli.kv_precision import build_agent_hint
+
+        request_config = dict(entry.get("model_config_obj") or {})
+        extra_body = dict(request_config.get("extra_body") or {})
+        agent_hint = dict(extra_body.get("agent_hint") or {})
+        agent_hint.update(build_agent_hint(args.prompt))
+        extra_body["agent_hint"] = agent_hint
+        request_config["extra_body"] = extra_body
+        entry["model_config_obj"] = request_config
     entry["is_default"] = True
     _validate_connection(entry)
     args.model_selection = model_name

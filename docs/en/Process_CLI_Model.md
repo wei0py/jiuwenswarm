@@ -73,6 +73,16 @@ Help is available with `-h`, `--help`, and `-help`. After a command exits, run
 execution/authentication failure is `1`, and timeout is `124`. Verify actual
 task content as well as exit status.
 
+### Feilian KV precision hints
+
+The MixPrecision wheel accepts `--kv-precision-policy placeholder` on a
+noninteractive command with an explicit OpenAI connection. Before the first
+model call, `jiuwenswarm/channels/process_cli/kv_precision.py` assigns a
+difficulty label based on prompt length and requests BF16. Tool follow-up
+calls reuse the task ID and Feilian session ID for that invocation. Agent Core
+sends `agent_hint` in the request body to `/v1/chat/completions`. The Feilian
+server configuration determines the effective KV precision.
+
 ## 3. Precedence and isolation
 
 Omitting the new flags preserves existing defaults. `--model` resolves through

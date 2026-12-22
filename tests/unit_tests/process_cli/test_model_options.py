@@ -347,3 +347,37 @@ main()
     )
     assert result.returncode == 2, result.stderr
     assert "execution imported" not in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("length", "difficulty"), [(0, "unknown"), (512, "simple"), (513, "medium"), (2049, "hard")]
+)
+def test_placeholder_requests_bf16(length, difficulty):
+    from jiuwenswarm.channels.process_cli.kv_precision import classify_precision
+
+    assert classify_precision("字" * length) == (difficulty, "bf16")
+
+
+def test_precision_hint_is_opt_in_and_task_scoped(entries):
+    flags = (
+        "--model", "primary", "--api-base", "http://127.0.0.1:8080/v1",
+        "--api-key-env", "CLI_TEST_KEY", "--model-provider", "OpenAI",
+    )
+    _, ordinary = _prepare(*flags)
+    assert "extra_body" not in ordinary["model_config_obj"]
+
+    _, first = _prepare(*flags, "--kv-precision-policy", "placeholder")
+    _, second = _prepare(*flags, "--kv-precision-policy", "placeholder")
+    assert first["model_config_obj"]["temperature"] == 0.2
+    hints = [entry["model_config_obj"]["extra_body"]["agent_hint"] for entry in (first, second)]
+    for hint in hints:
+        assert hint["policy_id"] == "placeholder-v1"
+        assert hint["difficulty"] == "simple"
+        assert hint["requested_kv_precision"] == "bf16"
+    assert hints[0]["task_id"] != hints[1]["task_id"]
+    assert hints[0]["session_id"] != hints[1]["session_id"]
+
+
+def test_precision_hint_requires_explicit_openai_connection(entries):
+    with pytest.raises(model_options.ModelOptionsError, match="--model-provider OpenAI"):
+        _prepare("--model", "primary", "--kv-precision-policy", "placeholder")
